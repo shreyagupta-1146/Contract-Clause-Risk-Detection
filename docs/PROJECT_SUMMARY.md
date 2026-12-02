@@ -36,12 +36,12 @@ The research question: does the explanation actually follow from the quoted word
 
 Below-normal priority; TF-IDF (CPU) is the default; Legal-BERT loads on first use and is released after two idle minutes (CPU option); the local LLM is opt-in; the translation model runs in a worker process that exists only while you translate and for the idle limit after; torch threads capped. Nothing trains in the app, and nothing more was trained for this scope.
 
-## Frontend (React, TypeScript, Vite; hand-built SVG charts; no UI or chart libraries)
+## Frontend (`frontend/`, the only one: TanStack Start, React, TypeScript, Tailwind, Radix-based components, Recharts)
 
-* **Analyse**: paste/drop .txt/.pdf/.docx, four samples, auto document type with an out-of-domain warning, India lens switch, results streaming per system with skeleton cards. How-it-works strip. **Review summary** (counts by family, "start with these", no grade). Highlighted verbatim evidence with a minimap. Cards with a "✓ quote verified" stamp, three plain-language slots, family icon + colour, India rule cards, law-pointer blocks with status and "may not apply to this kind of document". Reviewer setting (Thorough/Balanced/Strict) with measured precision/recall, highlight length, review states that persist, counterfactual probe, keyboard shortcuts (`j k r l d Esc`), Markdown/JSON/print export **in the chosen language**.
-* **Translate / Listen / word helper / text size / also-show-English**; Findings · Document · Filters tabs on phones; the top bar wraps on tablets.
-* **Results** (every table from stored runs, an "Indian sample" card), **Indian sample** (annotation workspace), **Faithfulness study** (protocol, blinded annotate, agreement, adjudication, results), **Method** (what the numbers mean; limitations).
-* Design: ivory/navy/brass, serif headings, small-caps labels, light and dark; notes and sources in `FRONTEND_DESIGN_NOTES.md`.
+* **Check a contract** (*Review* in English): paste or drop .txt/.pdf/.docx, four samples, document type (detect / consumer terms / business contract, with a note when the guess is a close call), Legal-BERT switch and "only where both systems agree", results streaming per system. **At a glance** (flags per kind of risk, three to read first, no overall grade), confidence filter (*All / High confidence / Likely / Possible*), text size.
+* Each card: confidence and kind of risk, **In short**, the exact words with a *Quote verified* stamp (re-checked live against the text box), *What it says / Why it may matter / What to check*, Indian-law reading pointers with their status, the **word helper**, **In plain words** (with unclear-wording help and reading level), **Translate** (Hindi, *Better* or *Light*), **Listen**, **Test the highlight** (the counterfactual probe). Review states (`j k r l d Esc`) and a Markdown export.
+* **Results**: a live part (the contract last checked, and the checker compared with your own marks) above the saved research figures. **Indian documents** (annotation workspace, live comparison, remove a document). **Explanation study** (protocol, blinded rating, agreement, adjudication, results). **Method** (what the numbers mean; limitations).
+* Every visible word comes from one catalog in **English, Simple English and Hindi** (`frontend/src/lib/messages.ts`, `messages-research.ts`). The old in-house frontend described in `FRONTEND_DESIGN_NOTES.md` and `FRONTEND_PROMPT.md` was replaced; those two files are kept as history.
 
 ## Headline results (see the Results page for tables and intervals)
 

@@ -52,34 +52,56 @@ def _scores(system: str, texts: list[str], registry):
     return P, sm
 
 
-def compare(system: str = "tfidf", annotator: str = "annotator1", preset: str = "thorough", registry=None) -> dict:
+def compare(system: str = "tfidf", annotator: str = "annotator1", preset: str = "thorough", doc: str | None = None, registry=None) -> dict:
+    """`doc` limits the comparison to one document (its id); without it every document the person marked counts.
+    The answer always lists the documents the person marked (`docs`) and, over all of them, one summary row per document (`by_doc`)."""
     if system not in SYSTEMS:
         raise ValueError(f"system must be one of {SYSTEMS}")
     if preset not in PRESETS:
         raise ValueError(f"preset must be one of {PRESETS}")
     if annotator not in fresh.ANNOTATORS:
         raise ValueError(f"annotator must be one of {fresh.ANNOTATORS}")
+    doc = doc or None
+    if doc is not None and doc not in {d["id"] for d in fresh.docs()}:
+        raise ValueError("unknown document")
     if registry is None:
         from src.serve.registry import REGISTRY as registry
     st = registry.status()["consumer"][system]
-    base = {"system": system, "preset": preset, "annotator": annotator}
+    base = {"system": system, "preset": preset, "annotator": annotator, "doc": doc}
     if not st["available"]:
         return base | {"available": False, "reason": st.get("reason") or "unavailable"}
 
-    units = fresh.export_units(annotator)
-    docs = {u["doc_id"]: u.get("region", "india") for u in units}
-    out = base | {"available": True, "n_units": len(units), "n_docs": len(docs), "n_india_docs": sum(1 for r in docs.values() if r == "india")}
+    every = fresh.export_units(annotator)
+    listed: dict[str, dict] = {}
+    for u in every:
+        listed.setdefault(u["doc_id"], {"id": u["doc_id"], "name": u["doc"], "n_units": 0})["n_units"] += 1
+    pick = [i for i, u in enumerate(every) if doc is None or u["doc_id"] == doc]
+    units = [every[i] for i in pick]
+    regions = {u["doc_id"]: u.get("region", "india") for u in units}
+    out = base | {"available": True, "docs": list(listed.values()), "n_units": len(units), "n_docs": len(regions),
+                  "n_india_docs": sum(1 for r in regions.values() if r == "india")}
     if not units:
         return out
 
-    n, L = len(units), len(UTOS_LABELS)
-    Y = np.zeros((n, L), dtype=bool)
-    for i, u in enumerate(units):
+    L = len(UTOS_LABELS)
+    Y_all = np.zeros((len(every), L), dtype=bool)
+    for i, u in enumerate(every):
         for j in u["labels"]:
-            Y[i, j] = True
-    P, sm = _scores(system, [u["text"] for u in units], registry)
-    thr = np.asarray(sm.threshold_vector(preset))
-    F = P >= thr  # what the checker flags
+            Y_all[i, j] = True
+    # every marked sentence is scored once (and kept for a moment), so picking another document never runs the checker again
+    P_all, sm = _scores(system, [u["text"] for u in every], registry)
+    F_all = P_all >= np.asarray(sm.threshold_vector(preset))  # what the checker flags
+
+    if doc is None:  # one line per document: the same "unfair or fair?" question, document by document
+        rows = []
+        for d in listed.values():
+            ix = [i for i, u in enumerate(every) if u["doc_id"] == d["id"]]
+            ya, fa = Y_all[ix].any(axis=1), F_all[ix].any(axis=1)
+            rows.append(d | {"same": int((ya == fa).sum()), "marked": int(ya.sum()), "flagged": int(fa.sum()), "both": int((ya & fa).sum())})
+        out["by_doc"] = rows
+
+    n = len(units)
+    Y, P, F = Y_all[pick], P_all[pick], F_all[pick]
 
     per_label = {}
     for j, name in enumerate(UTOS_LABELS):
@@ -90,7 +112,8 @@ def compare(system: str = "tfidf", annotator: str = "annotator1", preset: str = 
 
     ya, fa = Y.any(axis=1), F.any(axis=1)  # "is there any unfair term in this sentence?"
     tp, fp, fn = int((ya & fa).sum()), int((~ya & fa).sum()), int((ya & ~fa).sum())
-    out["any"] = {"marked": int(ya.sum()), "flagged": int(fa.sum()), "both": tp, "missed": fn, "extra": fp, "agree": _ratio(tp + int((~ya & ~fa).sum()), n),
+    same = tp + int((~ya & ~fa).sum())
+    out["any"] = {"marked": int(ya.sum()), "flagged": int(fa.sum()), "both": tp, "missed": fn, "extra": fp, "same": same, "agree": _ratio(same, n),
                   "precision": _ratio(tp, tp + fp), "recall": _ratio(tp, tp + fn), "f1": _f1(tp, tp + fn, tp + fp)}
     out["per_label"] = per_label
     out["macro_f1"] = float(np.mean(scored)) if scored else None
@@ -101,7 +124,9 @@ def compare(system: str = "tfidf", annotator: str = "annotator1", preset: str = 
 
     def entry(i: int, shown_labels: np.ndarray) -> dict:
         u = units[i]
+        # only_marked / only_flagged: the categories that differ (a sentence can be marked unfair and still differ in kind)
         return {"doc": u["doc"], "text": u["text"][:260], "marked": names(Y[i]), "flagged": names(F[i]),
+                "only_marked": names(Y[i] & ~F[i]), "only_flagged": names(F[i] & ~Y[i]),
                 "score": float(max(P[i, j] for j in np.flatnonzero(shown_labels)))}
 
     missed = [i for i in range(n) if (Y[i] & ~F[i]).any()]

@@ -276,7 +276,7 @@ def test_a_wrongly_added_document_can_be_removed_with_its_marks_and_nothing_else
     assert [d["id"] for d in fresh.docs()] == [right["id"]]
     assert not fresh.doc_labels(wrong["id"], "annotator1") and not fresh.doc_labels(wrong["id"], "annotator2")
     assert len(fresh.doc_labels(right["id"], "annotator1")) == 1 and len(fresh.doc_labels(right["id"], "annotator2")) == 1  # untouched
-    assert fresh.progress()["n_units_labelled_a1"] == 1
+    assert fresh.progress()["n_units_labelled"] == {"annotator1": 1, "annotator2": 1}
     with pytest.raises(KeyError):
         fresh.remove_doc(wrong["id"])
     fresh.add_doc("Template", _tos("California"), region="other")  # it can be added again, marks start empty
@@ -388,8 +388,86 @@ def test_the_checker_is_compared_with_the_marks_as_they_stand_right_now(tmp_path
 
     other = compare.compare("tfidf", "annotator2", "thorough", registry=reg)
     assert other["available"] and other["n_units"] == 0  # nobody has marked anything as person 2
-    assert compare.compare("legalbert", "annotator1", "thorough", registry=reg) == {"system": "legalbert", "preset": "thorough", "annotator": "annotator1", "available": False, "reason": "no checkpoint"}
+    assert compare.compare("legalbert", "annotator1", "thorough", registry=reg) == {"system": "legalbert", "preset": "thorough", "annotator": "annotator1", "doc": None, "available": False, "reason": "no checkpoint"}
     with pytest.raises(ValueError):
         compare.compare("tfidf", "annotator1", "reckless", registry=reg)
     with pytest.raises(ValueError):
         compare.compare("llm", "annotator1", "balanced", registry=reg)
+
+
+_MORE = [
+    "Any claim against the company must go to arbitration under the rules of the centre.",
+    "The company shall not be liable for delays caused by the delivery partner.",
+    "We may close your account at any time for any reason without telling you first.",
+    "Orders placed before noon are packed and sent out on the same working day.",
+    "Customers can return unopened items within ten days and receive a full refund of the price.",
+    "Our support team answers emails within two working days, including questions about orders.",
+    "Prices on the app include all taxes, and the delivery charge is shown before you pay.",
+]
+
+
+def test_the_comparison_works_for_either_person_and_for_one_document_or_all(tmp_path, monkeypatch):
+    """The live comparison is not tied to one person or document: it lists the documents a person marked, gives one line
+    per document, can be limited to one document without scoring again, and names the categories that differ."""
+    from src.study import compare
+
+    monkeypatch.setattr(fresh, "FRESH", tmp_path / "fresh")
+    shop = fresh.add_doc("Shop terms", " ".join(_SENTENCES))
+    app = fresh.add_doc("App terms", " ".join(_MORE))
+    for k, u in enumerate(fresh.units(shop["id"])):
+        fresh.save_label("annotator1", shop["id"], u["i"], {0: [7], 1: [0]}.get(k, []))
+    for k, u in enumerate(fresh.units(app["id"])):
+        fresh.save_label("annotator1", app["id"], u["i"], {0: [7], 1: [0], 2: [1]}.get(k, []))
+        fresh.save_label("annotator2", app["id"], u["i"], {0: [7], 2: [2]}.get(k, []))
+    reg = _StubRegistry()
+    calls = []
+    real = _StubSystem.proba
+    monkeypatch.setattr(_StubSystem, "proba", lambda self, texts: calls.append(len(texts)) or real(self, texts))
+
+    every = compare.compare("tfidf", "annotator1", "thorough", registry=reg)
+    assert every["doc"] is None and every["n_units"] == len(_SENTENCES) + len(_MORE) and every["n_docs"] == 2
+    assert [(d["name"], d["n_units"]) for d in every["docs"]] == [("Shop terms", len(_SENTENCES)), ("App terms", len(_MORE))]
+    rows = {r["name"]: r for r in every["by_doc"]}
+    assert (rows["Shop terms"]["same"], rows["Shop terms"]["both"]) == (len(_SENTENCES), 2)
+    # app terms: three marked unfair, two flagged (both of them marked); only the account sentence gets a different answer
+    assert (rows["App terms"]["marked"], rows["App terms"]["flagged"], rows["App terms"]["both"], rows["App terms"]["same"]) == (3, 2, 2, len(_MORE) - 1)
+    assert every["any"]["same"] == len(_SENTENCES) + len(_MORE) - 1 and every["any"]["agree"] == every["any"]["same"] / every["n_units"]
+
+    one = compare.compare("tfidf", "annotator1", "thorough", doc=app["id"], registry=reg)
+    assert one["doc"] == app["id"] and one["n_units"] == len(_MORE) and one["n_docs"] == 1 and "by_doc" not in one
+    assert one["docs"] == every["docs"]  # the choice of documents stays the same
+    assert len(calls) == 1  # limiting to one document did not run the checker again
+    (missed,) = one["missed"]  # the account sentence: marked "unilateral termination", not flagged
+    assert missed["only_marked"] == ["Unilateral termination"] and missed["only_flagged"] == []
+
+    second = compare.compare("tfidf", "annotator2", "thorough", registry=reg)
+    assert second["n_units"] == len(_MORE) and [d["name"] for d in second["docs"]] == ["App terms"]
+    assert second["per_label"]["Unilateral change"]["missed"] == 1 and second["per_label"]["Limitation of liability"]["extra"] == 1
+    assert compare.compare("tfidf", "annotator2", "thorough", doc=shop["id"], registry=reg)["n_units"] == 0  # not marked by person 2
+    with pytest.raises(ValueError):
+        compare.compare("tfidf", "annotator1", "thorough", doc="no-such-doc", registry=reg)
+
+
+def test_agreement_explains_a_kappa_of_zero_and_lists_where_the_two_people_differ(tmp_path, monkeypatch):
+    """When one person calls every shared sentence unfair, kappa is 0 however often the other agrees. The answer then
+    carries the plain counts, says who gave one answer, leaves categories nobody used without a score, and lists the differences."""
+    monkeypatch.setattr(fresh, "FRESH", tmp_path / "fresh")
+    d = fresh.add_doc("Shop terms", " ".join(_SENTENCES))
+    us = fresh.units(d["id"])
+    for k, u in enumerate(us):
+        fresh.save_label("annotator1", d["id"], u["i"], [4])  # everything "contract by using"
+        fresh.save_label("annotator2", d["id"], u["i"], [4] if k < 5 else ([] if k < 7 else [2]))
+    ag = fresh.agreement()
+    n = len(us)
+    assert ag["n_units_both"] == n and ag["same_any"] == n - 2 and ag["same_exact"] == 5
+    assert ag["one_answer"] == {"annotator1": "unfair"} and ag["any_unfair_kappa"] == 0.0
+    assert ag["per_label"]["Arbitration"] == {"kappa": None, "positives_a1": 0, "positives_a2": 0, "both": 0}  # nobody used it: no 1.00
+    assert ag["per_label"]["Contract by using"]["both"] == 5
+    assert ag["by_doc"] == [{"id": d["id"], "name": "Shop terms", "n_units": n, "same_any": n - 2, "same_exact": 5}]
+    assert ag["n_differences"] == 3 and [x["a2"] for x in ag["differences"]] == [[], [], ["Unilateral change"]]
+    assert ag["differences"][0]["text"] == " ".join(_SENTENCES)[us[5]["start"] : us[5]["end"]] and ag["differences"][0]["a1"] == ["Contract by using"]
+
+    for u in us:  # both now give every sentence the same single answer: kappa is undefined, not 1.0
+        fresh.save_label("annotator2", d["id"], u["i"], [4])
+    same = fresh.agreement()
+    assert same["any_unfair_kappa"] is None and same["n_differences"] == 0 and same["same_exact"] == n

@@ -3090,6 +3090,13 @@
 .cmp-list li { display: grid; gap: 2px; padding: 4px 10px; border-left: 3px solid var(--color-gold); font-size: 13px; line-height: 1.5; }
 .cmp-families { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .cmp-runs { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+/* the counts behind a percentage ("9 of 13"), a score built on too few sentences, and what differs in a listed sentence */
+.cmp-stat .cmp-count { display: block; font-size: 12px; font-weight: 600; color: var(--color-foreground); margin-bottom: 2px; }
+.cmp-weak { color: var(--color-muted-foreground); opacity: 0.65; }
+.cmp-diff { font-size: 12px; font-weight: 600; }
+.cmp-select { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card); color: var(--color-foreground); min-width: 0; max-width: 100%; }
+.cmp-doc-link { font: inherit; text-align: left; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cmp-doc-link:hover, .cmp-doc-link:focus-visible { color: var(--color-gold); }
 @media (max-width: 640px) {
   .cmp-stats { grid-template-columns: minmax(0, 1fr); }
 }

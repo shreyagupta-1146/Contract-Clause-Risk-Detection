@@ -75,3 +75,31 @@ def test_budget_window_and_mass_evidence_geometry():
     runs = mass_evidence(ws, sc, mass=0.9)
     assert len(runs) == 1 and text[runs[0][0] : runs[0][1]] == "ddd eee"
     assert remove_spans(text, [(s, e)]) == "aaa bbb ccc fff ggg hhh iii jjj"
+
+
+def test_mass_evidence_never_cuts_an_amount_in_half():
+    """The explanation may only use facts inside the quote, so 'shall not exceed Rs.' without its number would lose the cap."""
+    cases = [
+        ("Our total liability shall not exceed Rs. 1,000 or the fees paid.", ["shall", "not", "exceed", "Rs."], "shall not exceed Rs. 1,000"),
+        ("A deposit of ₹ 2,50,000 is payable now by the tenant.", ["2,50,000", "is", "payable"], "₹ 2,50,000 is payable"),
+        ("Repairs above INR 5 lakh are shared between the parties.", ["Repairs", "above", "INR", "5"], "Repairs above INR 5 lakh"),
+    ]
+    for text, hot, want in cases:
+        ws = words(text)
+        sc = np.array([1.0 if text[s:e] in hot else 0.0 for s, e in ws])
+        runs = mass_evidence(ws, sc, mass=1.0, max_frac=1.0, text=text)
+        assert [text[a:b] for a, b in runs] == [want], (text, [text[a:b] for a, b in runs])
+
+
+def test_mass_evidence_keeps_the_negation_in_front_of_a_highlight():
+    cases = [
+        ("Terms apply. In no event shall the provider be liable for any loss.", ["event", "shall", "provider", "liable"], "In no event shall the provider be liable"),
+        ("The company will not refund any fee paid.", ["refund", "fee"], "not refund any fee"),
+        ("Fees are final. No refund is given after use.", ["refund", "is", "given"], "No refund is given"),
+        ("We stop here. Refunds are given within seven days.", ["Refunds", "are", "given"], "Refunds are given"),  # no negation: unchanged
+    ]
+    for text, hot, want in cases:
+        ws = words(text)
+        sc = np.array([1.0 if text[s:e].strip(".") in hot else 0.0 for s, e in ws])
+        runs = mass_evidence(ws, sc, mass=1.0, max_frac=1.0, text=text)
+        assert [text[a:b] for a, b in runs] == [want], (text, [text[a:b] for a, b in runs])

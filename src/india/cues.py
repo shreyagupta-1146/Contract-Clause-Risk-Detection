@@ -72,7 +72,11 @@ CUES: tuple[Cue, ...] = (
         _p(r"(?:liquidated\s+damages|compensation\s+for\s+delay|(?:penalty|damages)\s+(?:at\s+the\s+rate\s+of|of)\s+(?:Rs\.?|INR|₹)\s*[\d,]+)")),
     Cue("indian_statute", "Indian statute referenced", "unilateral_power", (),
         "The text refers to an Indian statute; read the cited provision.",
-        _p(r"Indian\s+Contract\s+Act|Information\s+Technology\s+Act|Digital\s+Personal\s+Data\s+Protection\s+Act|Consumer\s+Protection\s+Act|Companies\s+Act,?\s*20\d\d|Indian\s+Stamp\s+Act")),
+        # names that exist only in India, or carry the year of the Indian Act (the UK has its own Sale of Goods Act, for example)
+        _p(r"Indian\s+Contract\s+Act|Information\s+Technology\s+Act|Digital\s+Personal\s+Data\s+Protection\s+(?:Act|Rules)|Consumer\s+Protection\s+Act"
+           r"|Companies\s+Act,?\s*20\d\d|Indian\s+Stamp\s+Act|Food\s+Safety\s+and\s+Standards\s+(?:Act|(?:\([^()]{1,90}\)\s+)?Regulations?)"
+           r"|Sale\s+of\s+Goods\s+Act,?\s*1930|Specific\s+Relief\s+Act,?\s*1963|Transfer\s+of\s+Property\s+Act,?\s*1882|Registration\s+Act,?\s*1908"
+           r"|Negotiable\s+Instruments\s+Act,?\s*1881|Payment\s+and\s+Settlement\s+Systems\s+Act")),
 )
 
 

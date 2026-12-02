@@ -1,6 +1,8 @@
 import { CompareMarks } from "@/components/annotate/CompareMarks";
 import { Chip, Panel } from "@/components/annotate/ui";
 import { Button } from "@/components/ui/button";
+import { useLocalState } from "@/hooks/use-annotate";
+import type { Annotator } from "@/lib/annotate";
 import { LANG_CODE, t, type Language } from "@/lib/i18n";
 import { useLang } from "@/lib/language-context";
 import type { Tier } from "@/lib/api";
@@ -120,6 +122,8 @@ export function LiveResults({
   goto: (s: "Review" | "Indian sample") => void;
 }) {
   const language = useLang();
+  // start with the person last chosen on the Indian documents page; the comparison itself lets you switch
+  const [who] = useLocalState<Annotator>("crisk.fresh.annotator", "annotator1");
   return (
     <section className="live-results" aria-label={t(language, "Your own results")}>
       <div className="section-label">{t(language, "LIVE RESULTS")}</div>
@@ -131,7 +135,7 @@ export function LiveResults({
         )}
       </p>
       <LastCheck check={liveCheck} goto={() => goto("Review")} />
-      <CompareMarks annotator="annotator1" onOpenIndian={() => goto("Indian sample")} />
+      <CompareMarks annotator={who} onOpenIndian={() => goto("Indian sample")} />
     </section>
   );
 }

@@ -134,6 +134,15 @@ def doc_labels(did: str, annotator: str) -> dict[int, list[int]]:
     return {u: r["labels"] for (d, u), r in labels_for(annotator).items() if d == did}
 
 
+def _support(marks: dict) -> dict[str, int]:
+    """How many sentences one person marked with each category."""
+    support = np.zeros(len(UTOS_LABELS), int)
+    for r in marks.values():
+        for l in r["labels"]:
+            support[l] += 1
+    return dict(zip(UTOS_LABELS, support.tolist()))
+
+
 def progress() -> dict:
     out = []
     for d in docs():
@@ -142,22 +151,30 @@ def progress() -> dict:
         for a in ANNOTATORS:
             row[a] = len(doc_labels(d["id"], a))
         out.append(row)
-    L1 = labels_for("annotator1")
-    support = np.zeros(len(UTOS_LABELS), int)
-    for r in L1.values():
-        for l in r["labels"]:
-            support[l] += 1
+    marks = {a: labels_for(a) for a in ANNOTATORS}
     by_kind: dict[str, int] = {}
     for d in out:
         by_kind[d["kind"]] = by_kind.get(d["kind"], 0) + 1
-    return {"docs": out, "n_docs": len(out), "n_units_labelled_a1": len(L1), "positives_by_label_a1": dict(zip(UTOS_LABELS, support.tolist())),
+    return {"docs": out, "n_docs": len(out), "n_units_labelled": {a: len(m) for a, m in marks.items()},
+            "positives_by_label": {a: _support(m) for a, m in marks.items()},
             "docs_by_kind": by_kind, "kinds": list(KINDS), "regions": list(REGIONS),
             "targets": {"docs": 12, "second_annotator_docs": 4}}
 
 
+_DIFF_CAP = 12  # sentences shown in the "where the two people differ" list
+
+
 def agreement() -> dict:
+    """How far the two people agree, on the sentences both of them marked.
+
+    Cohen's kappa alone is hard to read on a small sample: when one person calls every shared sentence unfair, chance
+    already explains every match and kappa is 0, however often the other person agrees. So the plain counts behind it
+    come too (same answer on unfair-or-fair, same categories exactly), per document, and the sentences marked differently.
+    """
     a, b = labels_for("annotator1"), labels_for("annotator2")
-    common = sorted(set(a) & set(b))
+    meta = {d["id"]: d for d in docs()}
+    order = {did: i for i, did in enumerate(meta)}
+    common = sorted(set(a) & set(b), key=lambda k: (order.get(k[0], len(order)), k[1]))  # documents in the order they were added
     out = {"n_units_both": len(common), "n_docs_both": len({d for d, _ in common})}
     if len(common) < 5:
         return out
@@ -165,11 +182,39 @@ def agreement() -> dict:
     for j, name in enumerate(UTOS_LABELS):
         x = [int(j in a[k]["labels"]) for k in common]
         y = [int(j in b[k]["labels"]) for k in common]
-        per[name] = {"kappa": iaa.cohen_kappa(x, y), "positives_a1": int(sum(x)), "positives_a2": int(sum(y))}
-    anyx = [int(bool(a[k]["labels"])) for k in common]
-    anyy = [int(bool(b[k]["labels"])) for k in common]
+        per[name] = {
+            # nobody used this category on these sentences: there is nothing to agree on, so no score (not kappa's 1.0)
+            "kappa": iaa.cohen_kappa(x, y) if sum(x) or sum(y) else None,
+            "positives_a1": int(sum(x)), "positives_a2": int(sum(y)), "both": int(sum(p & q for p, q in zip(x, y)))}
+    anyx = [bool(a[k]["labels"]) for k in common]
+    anyy = [bool(b[k]["labels"]) for k in common]
+    # a person who gave every shared sentence the same answer (all unfair, or all fair)
+    one_answer = {who: ("unfair" if v[0] else "fair") for who, v in (("annotator1", anyx), ("annotator2", anyy)) if len(set(v)) == 1}
+    same_kinds = [set(a[k]["labels"]) == set(b[k]["labels"]) for k in common]
     out["per_label"] = per
-    out["any_unfair_kappa"] = iaa.cohen_kappa(anyx, anyy)
+    # both people gave one and the same answer everywhere: kappa is undefined (0/0), so it is left out rather than shown as 1.0
+    undefined = len(one_answer) == 2 and len(set(one_answer.values())) == 1
+    out["any_unfair_kappa"] = None if undefined else iaa.cohen_kappa(anyx, anyy)
+    out["same_any"] = int(sum(p == q for p, q in zip(anyx, anyy)))
+    out["same_exact"] = int(sum(same_kinds))
+    out["one_answer"] = one_answer
+
+    by_doc: dict[str, dict] = {}
+    diffs = []
+    for k, p, q, same in zip(common, anyx, anyy, same_kinds):
+        did = k[0]
+        d = meta.get(did, {"name": did, "text": ""})
+        row = by_doc.setdefault(did, {"id": did, "name": d["name"], "n_units": 0, "same_any": 0, "same_exact": 0})
+        row["n_units"] += 1
+        row["same_any"] += int(p == q)
+        row["same_exact"] += int(same)
+        if not same:
+            r1, r2 = a[k], b[k]
+            diffs.append({"doc": d["name"], "text": d["text"][r1["start"] : r1["end"]][:260],
+                          "a1": [UTOS_LABELS[l] for l in r1["labels"]], "a2": [UTOS_LABELS[l] for l in r2["labels"]]})
+    out["by_doc"] = list(by_doc.values())
+    out["differences"] = diffs[:_DIFF_CAP]
+    out["n_differences"] = len(diffs)
     out["note"] = "Cohen's kappa on units both annotators labelled; per-label kappa is unstable when positives < ~10."
     return out
 

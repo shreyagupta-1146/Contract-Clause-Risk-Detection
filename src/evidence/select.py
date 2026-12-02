@@ -59,6 +59,36 @@ def _is_filler(tok: str) -> bool:
     return t == "" or t in _FUNCTION_WORDS
 
 
+# A highlight must not cut an amount in half ("shall not exceed Rs." without the number): the explanation can only use
+# facts that are inside the quote, so a cut amount would be lost. Currency words and amounts are joined whole.
+_CURRENCY = re.compile(r"^\(?(?:Rs\.?|INR|USD|EUR|GBP|[₹$€£])$", re.I)
+_AMOUNT = re.compile(r"^\(?(?:Rs\.?|INR|[₹$€£])?\d[\d,]*(?:\.\d+)?[),.;:]?$", re.I)
+_SCALE = re.compile(r"^(?:lakhs?|crores?|thousand|million|billion|only)[),.;:]?$", re.I)
+
+
+# Nor may it start just after the negation that governs it: "event shall X be liable" without "In no" reads as the opposite.
+_NEGATION = {"no", "not", "never", "nor", "neither", "cannot", "without"}
+
+
+def _whole_amounts(text: str, wspans: Sequence[tuple[int, int]], a: int, b: int) -> tuple[int, int]:
+    """Widen the word run [a, b] so that a currency sign, its number and a following 'lakh' / 'crore' stay together,
+    and so that a negation right before the run ('not', 'In no', 'under no') is part of it."""
+    n = len(wspans)
+    w = lambda i: text[wspans[i][0] : wspans[i][1]]  # noqa: E731
+    bare = lambda i: w(i).strip(".,;:!?()[]\"'").lower()  # noqa: E731
+    if a > 0 and bare(a - 1) in _NEGATION and not re.search(r"[.;:!?]$", w(a - 1)):
+        a -= 1
+    if a > 0 and bare(a) == "no" and bare(a - 1) in ("in", "under") and not re.search(r"[.;:!?]$", w(a - 1)):
+        a -= 1
+    if a > 0 and _AMOUNT.match(w(a)) and _CURRENCY.match(w(a - 1)):
+        a -= 1
+    if b + 1 < n and _CURRENCY.match(w(b)) and _AMOUNT.match(w(b + 1)):
+        b += 1
+    if b + 1 < n and _AMOUNT.match(w(b)) and any(ch.isdigit() for ch in w(b)) and _SCALE.match(w(b + 1)):
+        b += 1
+    return a, b
+
+
 def mass_evidence(
     wspans: Sequence[tuple[int, int]],
     wscores: np.ndarray,
@@ -157,6 +187,7 @@ def mass_evidence(
                 hi -= 1
             if not _is_filler(text[wspans[lo][0] : wspans[hi][1]]):
                 a, b = lo, hi
+            a, b = _whole_amounts(text, wspans, a, b)
         out.append((wspans[a][0], wspans[b][1]))
     return out
 

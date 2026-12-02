@@ -59,14 +59,26 @@ export interface FreshProgress {
   n_docs: number;
   docs_by_kind: Record<string, number>;
   docs: FreshDocSummary[];
-  positives_by_label_a1: Record<string, number>;
-  n_units_labelled_a1: number;
+  /** per person: how many sentences they marked, and how many with each category */
+  n_units_labelled: Record<Annotator, number>;
+  positives_by_label: Record<Annotator, Record<string, number>>;
 }
 export interface FreshAgreement {
-  per_label?: Record<string, { kappa: number | null; positives_a1: number; positives_a2: number }>;
-  any_unfair_kappa?: number;
+  per_label?: Record<
+    string,
+    { kappa: number | null; positives_a1: number; positives_a2: number; both: number }
+  >;
+  any_unfair_kappa?: number | null;
   n_units_both?: number;
   n_docs_both?: number;
+  /** sentences where both gave the same "unfair or fair" answer, and the same categories exactly */
+  same_any?: number;
+  same_exact?: number;
+  /** a person who gave every shared sentence one answer: then kappa cannot show agreement */
+  one_answer?: Partial<Record<Annotator, "unfair" | "fair">>;
+  by_doc?: { id: string; name: string; n_units: number; same_any: number; same_exact: number }[];
+  differences?: { doc: string; text: string; a1: string[]; a2: string[] }[];
+  n_differences?: number;
   note?: string;
 }
 export interface FreshDoc {
@@ -284,7 +296,15 @@ export interface CompareEntry {
   text: string;
   marked: string[];
   flagged: string[];
+  /** the categories that differ: marked but not flagged, flagged but not marked */
+  only_marked: string[];
+  only_flagged: string[];
   score: number;
+}
+export interface CompareDoc {
+  id: string;
+  name: string;
+  n_units: number;
 }
 export interface CompareResult {
   system: string;
@@ -295,7 +315,12 @@ export interface CompareResult {
   n_units?: number;
   n_docs?: number;
   n_india_docs?: number;
-  any?: CompareRow & { agree: number | null };
+  doc?: string | null;
+  /** the documents this person marked (for the document choice) */
+  docs?: CompareDoc[];
+  /** over all documents: one summary line per document */
+  by_doc?: (CompareDoc & { same: number; marked: number; flagged: number; both: number })[];
+  any?: CompareRow & { agree: number | null; same: number };
   per_label?: Record<string, CompareRow>;
   macro_f1?: number | null;
   n_labels_scored?: number;

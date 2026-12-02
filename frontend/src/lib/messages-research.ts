@@ -41,7 +41,6 @@ export const RESEARCH_MESSAGES: Record<string, readonly [simple: string, hi: str
   Other: ["=", "अन्य"],
   Name: ["=", "नाम"],
   Cancel: ["=", "रद्द करें"],
-  Label: ["Type", "प्रकार"],
   Enter: ["=", "Enter"],
   next: ["=", "अगला"],
   previous: ["=", "पिछला"],
@@ -103,29 +102,11 @@ export const RESEARCH_MESSAGES: Record<string, readonly [simple: string, hi: str
   "Annotator 1 on {name}": ["Person 1 on {name}", "{name} पर व्यक्ति 1"],
   "Annotator 2 on {name}": ["Person 2 on {name}", "{name} पर व्यक्ति 2"],
   "Label sentences": ["Mark the sentences", "वाक्य चिह्नित करें"],
-  "Label counts (annotator 1)": [
-    "How many sentences of each type (Person 1)",
-    "हर प्रकार के कितने वाक्य (व्यक्ति 1)",
-  ],
-  "{n} units labelled. Rare types need enough positives to be evaluated: keep going until each has at least a handful.":
-    [
-      "{n} sentences marked so far. Each type needs a few examples before it can be tested, so keep going until every type has a few.",
-      "अब तक {n} वाक्य चिह्नित हुए। हर प्रकार को परखने के लिए कुछ उदाहरण चाहिए, इसलिए तब तक जारी रखें जब तक हर प्रकार के कुछ उदाहरण न हो जाएँ।",
-    ],
   "Agreement between the two annotators": [
     "Do the two people agree?",
     "क्या दोनों व्यक्ति एकमत हैं?",
   ],
-  "Any-unfair κ =": [
-    "Agreement on “unfair or fair” (1 = full agreement, 0 = no better than chance):",
-    "“अनुचित या उचित” पर सहमति (1 = पूरी सहमति, 0 = संयोग जितनी):",
-  ],
-  "{units} units, {n} document|{units} units, {n} documents": [
-    "{units} sentences, {n} document|{units} sentences, {n} documents",
-    "{units} वाक्य, {n} दस्तावेज़|{units} वाक्य, {n} दस्तावेज़",
-  ],
   κ: ["Score", "अंक"],
-  "positives A1 / A2": ["marked by P1 / P2", "चिह्नित: व्य1 / व्य2"],
   "Appears once both annotators have labelled the same units ({n} so far).": [
     "This shows up when both people have marked the same sentences ({n} so far).",
     "यह तब दिखता है जब दोनों व्यक्ति वही वाक्य चिह्नित कर लें (अब तक {n})।",
@@ -681,46 +662,111 @@ export const RESEARCH_MESSAGES: Record<string, readonly [simple: string, hi: str
       "पहले भारतीय दस्तावेज़ पेज पर कुछ वाक्य चिह्नित करें: अनुचित शर्त के प्रकार के लिए 1 से 8 दबाएँ, या उचित के लिए 0। फिर यहाँ लौटें।",
     ],
   "Open Indian documents": ["=", "भारतीय दस्तावेज़ खोलें"],
-  "Based on {sentences} sentences you marked, in {n} document|Based on {sentences} sentences you marked, in {n} documents":
-    [
-      "This uses the {sentences} sentences you marked, in {n} document|This uses the {sentences} sentences you marked, in {n} documents",
-      "यह आपके चिह्नित {sentences} वाक्यों पर आधारित है, {n} दस्तावेज़ में|यह आपके चिह्नित {sentences} वाक्यों पर आधारित है, {n} दस्तावेज़ों में",
-    ],
   "Only {n} sentences so far, so read these numbers as a rough guide.": [
     "You have marked only {n} sentences so far, so treat these numbers as a rough guide.",
     "अब तक सिर्फ़ {n} वाक्य चिह्नित हैं, इसलिए इन आँकड़ों को मोटा अंदाज़ मानें।",
   ],
   "Agreement on unfair or fair": ["Same answer: unfair or fair", "एक जैसा उत्तर: अनुचित या उचित"],
-  "Recall: your unfair marks it found": [
-    "Your unfair marks the checker found",
-    "आपके चिह्नित अनुचित वाक्यों में से जो जाँचकर्ता ने पकड़े",
+  // whose marks, which document, the agreement panel (2026-12-02)
+  "Whose marks": ["=", "किसके निशान"],
+  Document: ["=", "दस्तावेज़"],
+  "All documents": ["=", "सभी दस्तावेज़"],
+  "{name} · {n} sentence|{name} · {n} sentences": ["=", "{name} · {n} वाक्य|{name} · {n} वाक्य"],
+  "Based on {sentences} sentences marked by {who}, in {n} document|Based on {sentences} sentences marked by {who}, in {n} documents":
+    [
+      "This uses the {sentences} sentences {who} marked, in {n} document|This uses the {sentences} sentences {who} marked, in {n} documents",
+      "यह {who} के चिह्नित {sentences} वाक्यों पर आधारित है, {n} दस्तावेज़ में|यह {who} के चिह्नित {sentences} वाक्यों पर आधारित है, {n} दस्तावेज़ों में",
+    ],
+  "By document": ["Document by document", "दस्तावेज़ के अनुसार"],
+  Sentences: ["=", "वाक्य"],
+  "Marked unfair": ["=", "अनुचित चिह्नित"],
+  "Marked and flagged": ["Marked, and the checker flagged it too", "चिह्नित भी, फ़्लैग भी"],
+  "Press a document’s name to see only its sentences.": [
+    "Press the name of a document to see only that document.",
+    "सिर्फ़ उस दस्तावेज़ के वाक्य देखने के लिए उसके नाम पर दबाएँ।",
   ],
-  "Precision: its flags that match your marks": [
-    "Its flags that match your marks",
-    "उसके फ़्लैग जो आपके निशानों से मिले",
+  "{a} of {b}": ["=", "{b} में से {a}"],
+  "Recall: the unfair marks it found": [
+    "The unfair marks the checker found",
+    "चिह्नित अनुचित वाक्यों में से जो जाँचकर्ता ने पकड़े",
   ],
-  "You marked": ["=", "आपने चिह्नित किया"],
+  "Precision: its flags that match the marks": [
+    "The checker’s flags that match the marks",
+    "जाँचकर्ता के फ़्लैग जो निशानों से मिले",
+  ],
+  "Marked: sentences {who} marked with that kind. Checker flagged: sentences the checker flagged with it. A score built on fewer than three sentences is grey: one sentence right already gives 1.00, so it says little.":
+    [
+      "“Marked” means {who} gave the sentence that kind. “Checker flagged” means the checker flagged the sentence with that kind. A score that comes from only one or two sentences is grey: getting one sentence right already gives 1.00, so it tells you little.",
+      "“चिह्नित” का मतलब है {who} ने वाक्य को वह प्रकार दिया। “जाँचकर्ता ने फ़्लैग किया” का मतलब है जाँचकर्ता ने वाक्य को उस प्रकार से फ़्लैग किया। सिर्फ़ एक-दो वाक्यों से बना अंक धूसर दिखता है: एक वाक्य सही होने पर ही 1.00 आ जाता है, इसलिए वह कम बताता है।",
+    ],
+  Marked: ["=", "चिह्नित"],
+  "Marked, not flagged": ["Checker missed it", "चिह्नित, पर फ़्लैग नहीं"],
+  "Flagged, not marked": ["Checker added it", "फ़्लैग, पर चिह्नित नहीं"],
+  "Sentences with a marked kind the checker did not flag ({n})": [
+    "Sentences where the checker missed a kind that was marked ({n})",
+    "वे वाक्य जिनमें चिह्नित प्रकार को जाँचकर्ता ने फ़्लैग नहीं किया ({n})",
+  ],
+  "Sentences the checker flagged with a kind that was not marked ({n})": [
+    "Sentences where the checker added a kind that was not marked ({n})",
+    "वे वाक्य जिनमें जाँचकर्ता ने ऐसा प्रकार फ़्लैग किया जो चिह्नित नहीं था ({n})",
+  ],
+  "Not flagged:": ["Checker missed:", "फ़्लैग नहीं हुआ:"],
+  "Not marked:": ["Checker added:", "चिह्नित नहीं था:"],
+  "Marked:": ["=", "चिह्नित:"],
+  "Label counts": ["How many sentences of each type", "हर प्रकार के कितने वाक्य"],
+  "Sentences marked so far: {a} by annotator 1, {b} by annotator 2. Rare types need enough positives to be evaluated: keep going until each has at least a handful.":
+    [
+      "Sentences marked so far: {a} by Person 1, {b} by Person 2. Each type needs a few examples before it can be tested, so keep going until every type has a few.",
+      "अब तक चिह्नित वाक्य: व्यक्ति 1 ने {a}, व्यक्ति 2 ने {b}। हर प्रकार को परखने के लिए कुछ उदाहरण चाहिए, इसलिए तब तक जारी रखें जब तक हर प्रकार के कुछ उदाहरण न हो जाएँ।",
+    ],
+  "Annotator 1 and annotator 2 both marked {units} sentences, in {n} document.|Annotator 1 and annotator 2 both marked {units} sentences, in {n} documents.":
+    [
+      "Person 1 and Person 2 have both marked the same {units} sentences, in {n} document.|Person 1 and Person 2 have both marked the same {units} sentences, in {n} documents.",
+      "व्यक्ति 1 और व्यक्ति 2 दोनों ने {n} दस्तावेज़ में वही {units} वाक्य चिह्नित किए।|व्यक्ति 1 और व्यक्ति 2 दोनों ने {n} दस्तावेज़ों में वही {units} वाक्य चिह्नित किए।",
+    ],
+  "Exactly the same categories": ["Exactly the same types", "बिल्कुल वही प्रकार"],
+  "1 = full agreement, 0 = no better than chance": [
+    "1 = they always agree, 0 = no better than luck",
+    "1 = पूरी सहमति, 0 = संयोग से बेहतर नहीं",
+  ],
+  "Agreement beyond chance (Cohen’s κ)": [
+    "Agreement beyond luck (Cohen’s κ)",
+    "संयोग से ऊपर सहमति (कोहेन κ)",
+  ],
+  "Both people gave every one of these sentences the same answer, so κ cannot be worked out yet.": [
+    "Both people gave the same answer to every one of these sentences, so κ cannot be worked out yet.",
+    "दोनों व्यक्तियों ने इन सभी वाक्यों पर एक ही उत्तर दिया, इसलिए κ अभी निकाला नहीं जा सकता।",
+  ],
+  "{who} marked every one of these sentences as unfair, so chance alone explains the matches and κ says 0, even though the two agree on {same} of {units}. κ becomes useful once the shared sentences also include ones marked fair.":
+    [
+      "{who} called every one of these sentences unfair. Then luck alone explains the matches, so κ shows 0, even though the two agree on {same} of {units}. κ starts to mean something once some of the shared sentences are marked fair.",
+      "{who} ने इनमें से हर वाक्य को अनुचित चिह्नित किया। तब मेल संयोग से ही समझ में आ जाता है, इसलिए κ 0 दिखाता है, जबकि दोनों {units} में से {same} पर सहमत हैं। जब साझा वाक्यों में कुछ उचित भी चिह्नित हों, तब κ का मतलब बनता है।",
+    ],
+  "{who} marked every one of these sentences as fair, so chance alone explains the matches and κ says 0, even though the two agree on {same} of {units}. κ becomes useful once the shared sentences also include ones marked unfair.":
+    [
+      "{who} called every one of these sentences fair. Then luck alone explains the matches, so κ shows 0, even though the two agree on {same} of {units}. κ starts to mean something once some of the shared sentences are marked unfair.",
+      "{who} ने इनमें से हर वाक्य को उचित चिह्नित किया। तब मेल संयोग से ही समझ में आ जाता है, इसलिए κ 0 दिखाता है, जबकि दोनों {units} में से {same} पर सहमत हैं। जब साझा वाक्यों में कुछ अनुचित भी चिह्नित हों, तब κ का मतलब बनता है।",
+    ],
+  "{name}: same answer on {a} of {b}": ["=", "{name}: {b} में से {a} पर एक जैसा उत्तर"],
+  "Both people": ["Both of them", "दोनों व्यक्ति"],
+  "A1 and A2: how many of these sentences each person marked with that category. κ is “–” when nobody used the category, and grey when fewer than three sentences are behind it.":
+    [
+      "P1 and P2: how many of these sentences each person gave that type. The score is “–” when nobody used the type, and grey when it comes from fewer than three sentences.",
+      "व्य1 और व्य2: इन वाक्यों में से कितनों को हर व्यक्ति ने वह प्रकार दिया। जब किसी ने वह प्रकार नहीं चुना तो अंक “–” है, और तीन से कम वाक्यों से बना हो तो धूसर।",
+    ],
+  "Where the two people differ ({n})": [
+    "Sentences the two people marked differently ({n})",
+    "जहाँ दोनों व्यक्तियों के निशान अलग हैं ({n})",
+  ],
   "Checker flagged": ["=", "जाँचकर्ता ने फ़्लैग किया"],
-  Both: ["Both agree", "दोनों"],
-  Missed: ["Missed by checker", "छूटे"],
-  Extra: ["Extra flags", "अतिरिक्त"],
   F1: ["Match score", "मिलान अंक"],
   "Any unfair term": ["=", "कोई भी अनुचित शर्त"],
   "Average F1 over the {k} categories you marked at least once: {value}.": [
     "Average match score over the {k} types you marked at least once: {value}.",
     "आपके कम से कम एक बार चिह्नित किए {k} प्रकारों पर औसत मिलान अंक: {value}।",
   ],
-  "You marked these, but the checker did not flag them ({n})": [
-    "=",
-    "आपने इन्हें चिह्नित किया, पर जाँचकर्ता ने फ़्लैग नहीं किया ({n})",
-  ],
-  "The checker flagged these, but you did not mark them ({n})": [
-    "=",
-    "जाँचकर्ता ने इन्हें फ़्लैग किया, पर आपने चिह्नित नहीं किया ({n})",
-  ],
   "Showing {shown} of {total}.": ["=", "{total} में से {shown} दिखाए गए।"],
   none: ["=", "कोई नहीं"],
-  "You:": ["=", "आप:"],
   "Checker:": ["=", "जाँचकर्ता:"],
   "To keep these numbers for your report, run this in a terminal. It also compares with the public test set:":
     [

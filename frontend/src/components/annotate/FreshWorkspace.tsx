@@ -34,6 +34,7 @@ import {
   firstUnlabelled,
   labelText,
   num,
+  pct,
   toggleLabel,
   type Annotator,
   type FreshAgreement,
@@ -253,13 +254,21 @@ export function FreshWorkspace({ onChange }: { onChange?: () => void }) {
             ))}
           </Panel>
           <div className="ann-col">
-            <Panel title={t(language, "Label counts (annotator 1)")}>
+            <Panel title={t(language, "Label counts")}>
               <table className="ann-table">
+                <thead>
+                  <tr>
+                    <th>{t(language, "Category")}</th>
+                    <th className="ann-n">{t(language, "A1")}</th>
+                    <th className="ann-n">{t(language, "A2")}</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {Object.entries(prog.positives_by_label_a1).map(([k, v]) => (
+                  {Object.keys(prog.positives_by_label.annotator1).map((k) => (
                     <tr key={k}>
                       <td>{nameOf(k)}</td>
-                      <td className="ann-n">{v}</td>
+                      <td className="ann-n">{prog.positives_by_label.annotator1[k]}</td>
+                      <td className="ann-n">{prog.positives_by_label.annotator2[k] ?? 0}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -267,43 +276,17 @@ export function FreshWorkspace({ onChange }: { onChange?: () => void }) {
               <p className="ann-small ann-muted">
                 {t(
                   language,
-                  "{n} units labelled. Rare types need enough positives to be evaluated: keep going until each has at least a handful.",
-                  { n: prog.n_units_labelled_a1 },
+                  "Sentences marked so far: {a} by annotator 1, {b} by annotator 2. Rare types need enough positives to be evaluated: keep going until each has at least a handful.",
+                  {
+                    a: prog.n_units_labelled.annotator1,
+                    b: prog.n_units_labelled.annotator2,
+                  },
                 )}
               </p>
             </Panel>
             <Panel title={t(language, "Agreement between the two annotators")}>
               {agree?.per_label ? (
-                <>
-                  <div className="ann-small">
-                    {t(language, "Any-unfair κ =")} <b>{num(agree.any_unfair_kappa)}</b> ·{" "}
-                    {t(language, "{units} units, {n} document|{units} units, {n} documents", {
-                      units: agree.n_units_both ?? 0,
-                      n: agree.n_docs_both ?? 0,
-                    })}
-                  </div>
-                  <table className="ann-table">
-                    <thead>
-                      <tr>
-                        <th>{t(language, "Label")}</th>
-                        <th className="ann-n">{t(language, "κ")}</th>
-                        <th className="ann-n">{t(language, "positives A1 / A2")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(agree.per_label).map(([k, v]) => (
-                        <tr key={k}>
-                          <td>{nameOf(k)}</td>
-                          <td className="ann-n">{num(v.kappa)}</td>
-                          <td className="ann-n ann-muted">
-                            {v.positives_a1} / {v.positives_a2}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {agree.note && <p className="ann-small ann-muted">{t(language, agree.note)}</p>}
-                </>
+                <Agreement agree={agree} nameOf={nameOf} />
               ) : (
                 <div className="ann-small ann-muted">
                   {t(
@@ -324,6 +307,149 @@ export function FreshWorkspace({ onChange }: { onChange?: () => void }) {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * How far the two people agree, on the sentences both marked. The plain counts come first, then Cohen's kappa with a
+ * reason when it cannot show agreement (one person gave every sentence the same answer), then the sentences they differ on.
+ */
+function Agreement({ agree, nameOf }: { agree: FreshAgreement; nameOf: (k: string) => string }) {
+  const language = useLang();
+  const units = agree.n_units_both ?? 0;
+  const same = agree.same_any ?? 0;
+  const exact = agree.same_exact ?? 0;
+  const of = (a: number, b: number) => t(language, "{a} of {b}", { a, b });
+  const person = (a: Annotator) => t(language, a === "annotator1" ? "Annotator 1" : "Annotator 2");
+  const kinds = (ks: string[]) => (ks.length ? ks.map(nameOf).join(", ") : t(language, "fair"));
+  const one = Object.entries(agree.one_answer ?? {}) as [Annotator, "unfair" | "fair"][];
+  const sameEverywhere = one.length === 2 && one[0]?.[1] === one[1]?.[1];
+  const byDoc = agree.by_doc ?? [];
+  const diffs = agree.differences ?? [];
+  return (
+    <>
+      <p className="ann-small">
+        {t(
+          language,
+          "Annotator 1 and annotator 2 both marked {units} sentences, in {n} document.|Annotator 1 and annotator 2 both marked {units} sentences, in {n} documents.",
+          { units, n: agree.n_docs_both ?? 0 },
+        )}
+      </p>
+      <div className="cmp-stats">
+        <div className="cmp-stat">
+          <strong>{pct(units ? same / units : null)}</strong>
+          <b className="cmp-count">{of(same, units)}</b>
+          <span>{t(language, "Agreement on unfair or fair")}</span>
+        </div>
+        <div className="cmp-stat">
+          <strong>{pct(units ? exact / units : null)}</strong>
+          <b className="cmp-count">{of(exact, units)}</b>
+          <span>{t(language, "Exactly the same categories")}</span>
+        </div>
+        <div className="cmp-stat">
+          <strong>{num(agree.any_unfair_kappa)}</strong>
+          <b className="cmp-count">
+            {t(language, "1 = full agreement, 0 = no better than chance")}
+          </b>
+          <span>{t(language, "Agreement beyond chance (Cohen’s κ)")}</span>
+        </div>
+      </div>
+      {sameEverywhere ? (
+        <Banner tone="info">
+          {t(
+            language,
+            "Both people gave every one of these sentences the same answer, so κ cannot be worked out yet.",
+          )}
+        </Banner>
+      ) : (
+        one[0] && (
+          <Banner tone="info">
+            {one[0][1] === "unfair"
+              ? t(
+                  language,
+                  "{who} marked every one of these sentences as unfair, so chance alone explains the matches and κ says 0, even though the two agree on {same} of {units}. κ becomes useful once the shared sentences also include ones marked fair.",
+                  { who: person(one[0][0]), same, units },
+                )
+              : t(
+                  language,
+                  "{who} marked every one of these sentences as fair, so chance alone explains the matches and κ says 0, even though the two agree on {same} of {units}. κ becomes useful once the shared sentences also include ones marked unfair.",
+                  { who: person(one[0][0]), same, units },
+                )}
+          </Banner>
+        )
+      )}
+      {byDoc.length > 1 && (
+        <ul className="cmp-runs">
+          {byDoc.map((d) => (
+            <li key={d.id}>
+              {t(language, "{name}: same answer on {a} of {b}", {
+                name: d.name,
+                a: d.same_any,
+                b: d.n_units,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+      <table className="ann-table">
+        <thead>
+          <tr>
+            <th>{t(language, "Category")}</th>
+            <th className="ann-n">{t(language, "A1")}</th>
+            <th className="ann-n">{t(language, "A2")}</th>
+            <th className="ann-n">{t(language, "Both people")}</th>
+            <th className="ann-n">{t(language, "κ")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(agree.per_label ?? {}).map(([k, v]) => (
+            <tr key={k}>
+              <td>{nameOf(k)}</td>
+              <td className="ann-n">{v.positives_a1}</td>
+              <td className="ann-n">{v.positives_a2}</td>
+              <td className="ann-n">{v.both}</td>
+              <td
+                className={`ann-n${v.positives_a1 + v.positives_a2 - v.both < 3 ? " cmp-weak" : ""}`}
+              >
+                {num(v.kappa)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="ann-small ann-muted">
+        {t(
+          language,
+          "A1 and A2: how many of these sentences each person marked with that category. κ is “–” when nobody used the category, and grey when fewer than three sentences are behind it.",
+        )}
+      </p>
+      {agree.note && <p className="ann-small ann-muted">{t(language, agree.note)}</p>}
+      {diffs.length > 0 && (
+        <div>
+          <h4 className="ann-h4">
+            {t(language, "Where the two people differ ({n})", { n: agree.n_differences ?? 0 })}
+          </h4>
+          <ul className="cmp-list">
+            {diffs.map((d, i) => (
+              <li key={`${d.doc}-${i}`}>
+                <span>“{d.text}”</span>
+                <small className="ann-muted">
+                  {d.doc} · {t(language, "A1")}: {kinds(d.a1)} · {t(language, "A2")}: {kinds(d.a2)}
+                </small>
+              </li>
+            ))}
+          </ul>
+          {(agree.n_differences ?? 0) > diffs.length && (
+            <p className="ann-small ann-muted">
+              {t(language, "Showing {shown} of {total}.", {
+                shown: diffs.length,
+                total: agree.n_differences ?? 0,
+              })}
+            </p>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 

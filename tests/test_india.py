@@ -53,6 +53,16 @@ def test_cues_do_not_fire_on_unrelated_text():
     assert cues.find_cues("The parties shall cooperate in good faith and meet quarterly to review progress.") == []
 
 
+def test_statute_cue_knows_food_safety_and_data_protection_but_not_foreign_acts():
+    hits = lambda s: [s[c["start"] : c["end"]] for c in cues.find_cues(s) if c["cue"] == "indian_statute"]
+    assert hits("The partner shall hold a licence under the Food Safety and Standards Act, 2006.") == ["Food Safety and Standards Act"]
+    assert hits("It shall follow the Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, 2011.") == [
+        "Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations"]
+    assert hits("Personal data is processed under the Digital Personal Data Protection Rules, 2025.") == ["Digital Personal Data Protection Rules"]
+    assert hits("The goods are sold subject to the Sale of Goods Act, 1930.") == ["Sale of Goods Act, 1930"]
+    assert hits("The goods are sold subject to the Sale of Goods Act 1979 of England.") == []  # the English Act, not the Indian one
+
+
 def test_every_cue_lens_reference_exists():
     ids = {x["id"] for x in lens.load()["entries"]}
     for c in cues.CUES:

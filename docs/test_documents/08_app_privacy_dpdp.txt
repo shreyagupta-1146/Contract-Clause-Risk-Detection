@@ -1,0 +1,19 @@
+FICTIONAL TEST DOCUMENT. Written for Clause Risk Lab to test the app. It is not a real agreement and not legal advice.
+
+PaisaPal App: Terms of Use and Privacy Notice
+
+1. Acceptance. By downloading, registering on or using the PaisaPal app, you agree to these Terms and to our Privacy Notice. If you do not agree, please do not use the app.
+
+2. Your personal data. By using the app you consent to the collection, storage and processing of your personal data, including your name, mobile number, location, contacts and transaction history, for the purposes described in this Notice. We process personal data in accordance with the Digital Personal Data Protection Act, 2023.
+
+3. Sharing. We may share your personal data with our group companies, lending partners and service providers in India or abroad.
+
+4. Changes. We may change these Terms or this Privacy Notice at any time without prior notice. Your continued use of the app after a change means that you accept the changed Terms.
+
+5. Withdrawing consent. You may withdraw your consent at any time by writing to our Grievance Officer at grievance@paisapal.example. If you withdraw consent, we may stop providing the services to you.
+
+6. Your account. We may suspend or close your account at any time, for any reason, without notice.
+
+7. Liability. In no event shall PaisaPal be liable for any loss of data, profits or savings. Our total liability shall not exceed Rs. 1,000 or the fees you paid in the last three months, whichever is lower.
+
+8. Disputes. These Terms are governed by the laws of India. The courts at Mumbai shall have exclusive jurisdiction over any dispute.

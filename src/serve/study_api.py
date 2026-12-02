@@ -255,11 +255,11 @@ def fresh_export():
 
 
 @router.get("/fresh/compare")
-def fresh_compare(system: str = "tfidf", annotator: str = "annotator1", preset: str = "thorough"):
-    """The checker's flags against the marks one person made, worked out now (see src/study/compare.py)."""
+def fresh_compare(system: str = "tfidf", annotator: str = "annotator1", preset: str = "thorough", doc: str = ""):
+    """The checker's flags against the marks one person made, on every document or on one (`doc`), worked out now (see src/study/compare.py)."""
     from src.study import compare
 
     try:
-        return compare.compare(system, annotator, preset)
+        return compare.compare(system, annotator, preset, doc or None)
     except ValueError as e:
         raise HTTPException(400, str(e))

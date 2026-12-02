@@ -1,6 +1,8 @@
 # How to run and test Clause Risk Lab
 
 This guide is written in simple English. Follow the steps in order. Every step says what you should see.
+For a short feature-by-feature checklist with ready-to-paste samples (DPDP, FSSAI, rupee amounts) and a note on why the app
+works the way it does, see [TEST_AND_DEMO_GUIDE.md](TEST_AND_DEMO_GUIDE.md).
 
 > Clause Risk Lab is a **reading aid**. It points at parts of a contract that may be worth a closer look.
 > It does **not** say a clause is legal or illegal, fair or unfair. It is not legal advice.
@@ -87,18 +89,27 @@ Both are available in **English, Simple English and हिन्दी**, like t
 
 * **What it is for:** building a small answer key. You read real Indian documents (for example the terms of an online shop or app,
   or a government contract such as CPWD, MoRTH or GeM) and mark which sentences contain one of **eight kinds of unfair term**.
-  The app compares its checker with your marks **as you go**: see *Does the checker agree with your marks?* at the bottom of this
-  page, and at the top of *Results*. For each of the eight kinds it shows how many of your marks the checker found, how many
-  extra flags it gave, and it lists the sentences where you and the checker differ. The numbers move when you mark more.
+  The app compares its checker with your marks **as you go**: see *Does the checker match your marks?* at the bottom of this
+  page, and at the top of *Results*. Choose **whose marks** (person 1 or person 2) and **which document** (all, or one).
+  With *All documents* a small table gives one line per document; press a document's name to see only that one.
+  Every percentage shows the counts behind it (for example "9 of 13"). For each of the eight kinds it shows how many marks
+  the checker found and how many extra flags it gave. Scores that come from fewer than three sentences are grey, because one
+  sentence right already gives 1.00. It also lists the sentences where the marks and the checker differ, and names the kind
+  that differs. The numbers move when you mark more.
   You can compare TF-IDF (fast) or Legal-BERT (slower), and choose how easily the checker flags. To keep the numbers for your
-  report, run `python -m src.experiments.fresh_eval` once (it also compares with the public test set).
+  report, run `python -m src.experiments.fresh_eval` once (it uses person 1's marks and also compares with the public test set).
+* **Two people:** pick *Annotator 1* or *Annotator 2* under *You are* before marking. *Label counts* shows both people's counts
+  side by side. *Agreement between the two annotators* appears once both have marked at least 5 of the same sentences. It shows
+  how often they gave the same "unfair or fair" answer and the same kinds, then Cohen's κ (agreement beyond chance), then
+  the sentences they marked differently. If one person marked every shared sentence unfair, κ is 0 even when they mostly agree.
+  The page then says so; κ only becomes useful when some shared sentences are marked fair.
 * **What it is not:** it does not check whether *your own* contract is "proper". For that, use *Check a contract*.
 * The eight kinds are fixed: *limitation of liability, unilateral termination, unilateral change, content removal, contract by using,
   choice of law, jurisdiction, arbitration*. Each one is shown with a plain definition and an example sentence. A sentence can have
   none (it is "fair") or several.
 * Use **real documents** (terms of an Indian online shop or app, a government works contract). A blank template taken from a website,
   for example a fashion-design contract, is a poor fit: these eight kinds mostly appear in consumer terms of service, so most
-  sentences will simply be "fair". If a document is not from India, choose *Another country* when you add it.
+  sentences will simply be "fair". If a document is not from India, choose *Elsewhere* under *Operates in* (*Another country* in Simple English) when you add it.
 * To try it: *Add a document*, paste the text (at least 500 characters), press *Add and split into sentences*, then press `1` to `8`
   for a kind or `0` for fair. Your marks are saved at once.
 * **Added the wrong document?** Press the small bin icon next to it. This removes the document and every mark made on it, and it cannot
@@ -107,8 +118,9 @@ Both are available in **English, Simple English and हिन्दी**, like t
 **Results** (menu: *Results*)
 
 * The **top** of the page is live. *The last contract you checked* summarises what the checker found on the *Check a contract* page
-  (flags per kind of risk, how sure the checker was, how long each check took, your review progress). *Does the checker agree with
-  your marks?* is the same comparison as on *Indian documents*. Check a contract, or mark some sentences, and these change.
+  (flags per kind of risk, how sure the checker was, how long each check took, your review progress). *Does the checker match
+  your marks?* is the same comparison as on *Indian documents*, with the same choice of person and document. It starts with
+  the person last chosen under *You are*. Check a contract, or mark some sentences, and these change.
 * **Below** are the saved research figures. They were measured earlier on public test sets and do not change when you check a contract.
 
 **Explanation study** (menu: *Explanation study*)
@@ -146,11 +158,14 @@ To use one: open the `.txt` file, copy everything, paste it into the big text bo
 |---|---|---|---|
 | `01_gym_membership.txt` | Gym membership terms | Consumer terms | 6 model flags: *Unilateral change, Unilateral termination, Limitation of liability, Choice of law, Jurisdiction, Arbitration*. India checks: *Arbitrator chosen by one party, Exclusive courts named, GST / taxes, Governing law: India, Indemnity, Seat of arbitration*. |
 | `02_rental_leave_and_license.txt` (also `.docx`) | Flat rental (leave and licence) | Consumer terms | 4 model flags: *Unilateral termination, Arbitration, Jurisdiction, Choice of law*. India checks: *Arbitrator chosen by one party, Exclusive courts named, Governing law: India, Stamp duty*. |
-| `03_employment_offer.txt` | Job terms with a bond and non-compete | **Business contract** | 19 flags. Look for *Non-Compete* (4), *Ip Ownership Assignment* (1), *Termination For Convenience* (2), *Liquidated Damages* (5, this is where the training bond is caught). Some flags such as *Change Of Control* are noise: the business-contract model was trained on US company contracts. India checks: *Arbitrator chosen by one party, Seat of arbitration*. |
+| `03_employment_offer.txt` | Job terms with a bond and non-compete | **Business contract** | 19 flags. Look for *Non-Compete* (4), *Ip Ownership Assignment* (1), *Termination For Convenience* (2), *Liquidated Damages* (5, this is where the training bond is caught). Some flags such as *Change Of Control* are noise: the business-contract model learned from contracts between companies, not job offers. India checks: *Arbitrator chosen by one party, Seat of arbitration*. |
 | `04_loan_app_terms.txt` (also `.pdf`) | Instant-loan app terms | Consumer terms | 6 model flags: *Contract by using, Unilateral change, Limitation of liability, Arbitration, Jurisdiction, Choice of law*. India checks: *GST / taxes, Governing law: India, Seat of arbitration*. |
 | `05_fair_library_terms.txt` | A fair, balanced library membership (the **control**) | Consumer terms | Only about 2 to 3 flags (*Unilateral change*, *Limitation of liability*). It is much fewer than the others. Read them: the library gives 30 days' notice and a refund, so the flags are only "worth a look", not problems. **A flag is not a verdict.** |
 | `06_all_caps_disclaimer.txt` | A shouted ALL-CAPITALS disclaimer | Consumer terms | 4 flags (*Limitation of liability, Unilateral termination, Unilateral change, Contract by using*). Press *In plain words*: the capitals are turned into normal letters and the long sentence is cut into shorter ones. |
 | `07_hindi_text_should_be_refused.txt` | A paragraph in Hindi | (any) | A red message: *"This text is mostly not in English letters. The checker reads English contracts only: paste the English version."* Nothing is analysed. |
+| `08_app_privacy_dpdp.txt` | App terms and privacy notice that ask for consent by use and name the DPDP Act | Detect automatically (it finds *Consumer terms*) | 11 model flags (7 *High confidence*): *Contract by using* (2), *Unilateral change* (2), *Unilateral termination* (2), *Limitation of liability* (2, one says *caps what it owes at Rs. 1,000*), *Content removal, Choice of law, Jurisdiction*. India checks: *Indian statute referenced* (the DPDP Act), *Governing law: India, Exclusive courts named*. The *Contract by using* and *Unilateral change* cards carry the DPDP reading pointer. |
+| `09_restaurant_partner_fssai.txt` | A food-delivery app's terms for restaurants (FSSAI licence, commission, GST) | **Business contract** (the guess is a close call) | 5 model flags: *Cap on liability* (High confidence), *Termination for convenience* (Likely), and three weak *Possible* ones. 11 India checks: *Indian statute referenced* (Food Safety and Standards Act and Regulations), *GST / taxes* (GST, TDS), *Compensation for delay* (penalty of Rs. 500), *Indemnity, Governing law: India, Arbitrator chosen by one party, Arbitration under the 1996 Act, Seat / venue of arbitration*. As *Consumer terms* it gives 7 different flags. |
+| `10_rupee_amounts_flat.txt` | A flat licence with many rupee amounts (Rs., Rs.500, ₹, INR, lakh) | Consumer terms | 2 model flags (*Unilateral termination*, *Unilateral change*); India check *Stamp duty*. Mainly for the *Indian documents* page: it must split into 9 sentences (two from the first line, then exactly one per clause, with every amount kept whole). |
 | Built-in sample 1 (*Indian e-commerce terms*) | Fictional Indian shop terms | Detect automatically (it finds *Consumer terms*) | 14 model flags; 6 India checks. |
 | Built-in sample 2 (*Indian works contract*) | Fictional government works contract | Detect automatically (it finds *Business contract*) | 12 model flags; 10 India checks (including *Compensation for delay, Force majeure, Indemnity, Stamp duty*). |
 
@@ -267,7 +282,7 @@ Hindi wording is missing for any sentence.
 | *Translate* button is missing | The translation model is not installed. Run `python scripts/download_mt.py` (small Hindi model, 306 MB) or `python scripts/download_mt.py nllb` (better, 2.5 GB download). |
 | Port 8000 or 8080 is already in use | Close the old terminal first. |
 | *Explanation study*: *Pick the items* says *no flagged predictions found* | Run `python -m src.experiments.collect_utos_preds` once (CPU only, about 5 minutes), then try again. |
-| You added a document that does not belong (for example a template that is not Indian) | *Indian documents*: press the bin icon next to it. If you want to keep it as an example, add it again and choose *Another country*. |
+| You added a document that does not belong (for example a template that is not Indian) | *Indian documents*: press the bin icon next to it. If you want to keep it as an example, add it again and choose *Elsewhere* under *Operates in* (*Another country* in Simple English). |
 | You pressed *Lock the rules* by mistake | Close the app and delete `data/annotations/study/codebook.lock.json`. Only do this before you have picked the items. |
 
 ---
@@ -275,7 +290,7 @@ Hindi wording is missing for any sentence.
 ## 9. Things the app cannot do (so you are not surprised)
 
 * It reads **English** contracts only. Hindi or other Indian-language documents are refused with a message.
-* The flags come from models trained on public US and EU contracts and consumer terms. They are **pointers, not judgments**,
+* The flags come from models trained on public contracts and on the terms of online services. They are **pointers, not judgments**,
   and a fair document can still get a flag (see the library control).
 * The Indian-law pointers are short, curated notes. Seven of the ten are still marked *To verify* by a lawyer.
 * The Hindi interface wording and the *Simple English* wording were written for this project and have not been checked by a lawyer.
