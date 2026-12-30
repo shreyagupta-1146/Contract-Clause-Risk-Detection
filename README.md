@@ -100,7 +100,7 @@ D:\contract-risk\venv\Scripts\python -m pip install https://github.com/explosion
 # 2. keep multi-GB folders out of OneDrive (junctions)
 New-Item -ItemType Junction data\raw      -Target D:\contract-risk\data_raw
 New-Item -ItemType Junction artifacts     -Target D:\contract-risk\artifacts
-New-Item -ItemType Junction frontend\node_modules -Target D:\contract-risk\node_modules   # re-create after any `npm install`
+New-Item -ItemType Junction frontend\node_modules -Target D:\contract-risk\frontend_deps\node_modules   # re-create after any `npm install`
 
 # 3. data (immutable afterwards) and frontend
 python -m src.data.download
@@ -176,9 +176,20 @@ small result tables. What stays out (see `.gitignore`): checkpoints and caches (
 `node_modules`, the frontend build, logs, the 9 MB prediction dumps, **the translation models** (~2 GB in `<CRISK_HOME>/mt`), and the
 annotators' working files (the study key, blinded items and labels would unblind the study).
 
-After cloning: `pip install -r requirements.txt`, `python -m src.data.download`, then `make light` (CPU, ~6 min) trains the TF-IDF system, and
-`python scripts/download_mt.py` (small Hindi model, 306 MB) or `python scripts/download_mt.py nllb` (2.5 GB, then a one-time packing step) fetch the optional translation models. Legal-BERT checkpoints (~1 GB each) are not in the repo: either
-re-train (`make heavy-quick`) or share the selected checkpoint through a GitHub Release / cloud drive and unzip it into `artifacts/bert_utos/`.
+**Everything that stays out is on the GitHub Release
+[`models-and-data-v1`](https://github.com/shreyagupta-1146/Contract-Clause-Risk-Detection/releases/tag/models-and-data-v1)** (13 zip files, 5.2 GB):
+the TF-IDF models, all seven Legal-BERT checkpoints, both translation models, the raw datasets, the saved predictions, `data/interim` and the logs.
+The release page lists what each zip holds, where it unpacks, its licence (NLLB-200 and MILPaC are non-commercial) and the restore commands; in short:
+
+```bash
+gh release download models-and-data-v1 -D release_assets          # then check: cd release_assets && sha256sum -c SHA256SUMS.txt
+# models-*.zip and legalbert-*.zip -> artifacts/   data-raw.zip -> data/raw/   repo-local-extras.zip -> repository root
+# mt-*.zip -> <CRISK_HOME>/mt/ (D:\contract-risk\mt on the Windows setup above), or artifacts/mt/ when CRISK_HOME is not set
+```
+
+Without the release, after cloning: `pip install -r requirements.txt`, `python -m src.data.download`, then `make light` (CPU, ~6 min) trains the TF-IDF system, and
+`python scripts/download_mt.py` (small Hindi model, 306 MB) or `python scripts/download_mt.py nllb` (2.5 GB, then a one-time packing step) fetch the optional translation models;
+Legal-BERT can be re-trained with `make heavy-quick`. The submission documents (they carry names and USNs) and the annotators' own marks are never uploaded.
 The app’s dependencies live on the data drive: `frontend/node_modules` is a junction to `<D:>/contract-risk/frontend_deps/node_modules` (the target folder must be named `node_modules`); `bun install --backend=copyfile` fills it.
 
 ## Layout
